@@ -5,17 +5,26 @@
 import pandas as pd
 from sqlalchemy import create_engine
 from tqdm.auto import tqdm
+import click
 
-def run():
+@click.command()
+@click.option('--user', default='root', help='PostgreSQL user')
+@click.option('--password', default='root', help='PostgreSQL password')
+@click.option('--host', default='localhost', help='PostgreSQL host')
+@click.option('--port', default=5432, type=int, help='PostgreSQL port')
+@click.option('--db', default='ny_taxi', help='PostgreSQL database name')
+@click.option('--table', default='yellow_taxi_data', help='Target table name')
+
+def run(user, password, host, port, db, table):
     # Parameters
     year = '2021'
     month = '01'
-    pg_user = 'root'
-    pg_pass = 'root'
-    pg_host = 'localhost'
-    pg_port = '5432'
-    pg_db = 'ny_taxi'
-    target_name = 'yellow_taxi_data'
+    pg_user = user
+    pg_pass = password
+    pg_host = host
+    pg_port = port
+    pg_db = db
+    target_name = table+'_'.join([month, year])
 
     engine = create_engine(f'postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}')
 
@@ -62,11 +71,12 @@ def run():
             # Will run if the table is not exists, it will create a new one with headers and schema
             df_chunk.head(n=0).to_sql(name=target_name, con=engine, if_exists='replace')
             first = False
-            print('Table created!')
+            print('\nTable created!')
         
         # Will run if the table exist and will append a chuck of the data to the existing table 
         df_chunk.to_sql(name=target_name, con=engine, if_exists='append')
-        print(f'Inserted: {len(df_chunk)}')
+        print(f'\nInserted: {len(df_chunk)}')
+    print(f'Yellow Tripdata {month}-{year} ingestion completed!!')
 
 if __name__ == '__main__':
     run()
